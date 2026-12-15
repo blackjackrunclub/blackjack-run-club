@@ -1,22 +1,95 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101010"><title>RUN VTX | Rewards</title>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101010">
+<title>RUN VTX | Rewards</title>
 <style>
-:root{font-family:Arial,Helvetica,sans-serif;color:#f5f0e8;background:#101010}*{box-sizing:border-box}body{margin:0}main{max-width:520px;margin:auto;padding:25px 18px 80px}.eyebrow{color:#d6d0c6;letter-spacing:3px;font-size:11px;font-weight:800}h1{font-size:clamp(52px,14vw,78px);letter-spacing:-4px;line-height:.85;margin:20px 0 12px}h2{font-size:22px;margin:0 0 12px}.red{color:#dc393c}.sub{color:#bbb4ad;line-height:1.5}.panel{border:1px solid #3b3737;background:#1a1919;padding:22px;margin-top:18px;border-radius:14px}.meter{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:20px 0}.meter span{height:14px;background:#343131;border-radius:3px}.meter span.on{background:#dc393c}.count{font-size:48px;font-weight:900;letter-spacing:-2px}button{width:100%;background:#d7373c;color:white;font-weight:900;letter-spacing:1px;padding:16px;border:0;border-radius:9px;cursor:pointer}button:disabled{background:#484343;color:#c4bdbd;cursor:not-allowed}input{display:block;width:100%;margin:12px 0;padding:15px;border-radius:8px;border:1px solid #777;background:#111;color:white;font-size:16px}.hidden{display:none}.small{font-size:12px;color:#b6aeaa}#message{min-height:20px;margin-top:12px}.line{border-top:1px solid #373333;padding-top:16px;margin-top:16px}a{color:#f0b3b3}header{display:flex;justify-content:space-between;align-items:center}.chip{border:1px solid #6d3437;color:#e9a4a4;padding:7px 10px;border-radius:20px;font-size:11px}ul{padding-left:20px;line-height:1.8}
-</style></head><body><main><header><span class="eyebrow">VICTORIA, TEXAS</span><span class="chip">THURSDAY SOCIAL RUN</span></header>
+:root{font-family:Arial,Helvetica,sans-serif;color:#f5f0e8;background:#101010}*{box-sizing:border-box}body{margin:0}main{max-width:520px;margin:auto;padding:25px 18px 80px}.eyebrow{color:#d6d0c6;letter-spacing:2px;font-size:11px;font-weight:800}h1{font-size:clamp(52px,14vw,78px);letter-spacing:-4px;line-height:.85;margin:20px 0 12px}h2{font-size:22px;margin:0 0 12px}.red{color:#dc393c}.sub{color:#bbb4ad;line-height:1.5}.panel{border:1px solid #3b3737;background:#1a1919;padding:22px;margin-top:18px;border-radius:14px}.meter{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:20px 0}.meter span{height:14px;background:#343131;border-radius:3px}.meter span.on{background:#dc393c}.count{font-size:48px;font-weight:900;letter-spacing:-2px}button{width:100%;background:#d7373c;color:white;font-weight:900;letter-spacing:1px;padding:16px;border:0;border-radius:9px;cursor:pointer}button:disabled{background:#484343;color:#c4bdbd;cursor:not-allowed}input{display:block;width:100%;margin:12px 0;padding:15px;border-radius:8px;border:1px solid #777;background:#111;color:white;font-size:16px}.hidden{display:none}.small{font-size:12px;color:#b6aeaa}#message{min-height:20px;margin-top:12px;line-height:1.5}.line{border-top:1px solid #373333;padding-top:16px;margin-top:16px}a{color:#f0b3b3}header{display:flex;justify-content:space-between;align-items:center;gap:8px}.chip{border:1px solid #6d3437;color:#e9a4a4;padding:7px 10px;border-radius:20px;font-size:11px}ul{padding-left:20px;line-height:1.8}
+</style>
+</head>
+<body><main>
+<header><span class="eyebrow">VICTORIA, TEXAS</span><span class="chip">THURSDAY SOCIAL RUN</span></header>
 <h1>RUN <span class="red">VTX.</span></h1><p class="eyebrow">ALL RUNNERS. ALL PACES. ALL TOGETHER.</p>
-<section class="panel" id="auth"><h2>YOUR RUNS. YOUR REWARDS.</h2><p class="sub">Sign in with your email to track Thursday attendance. Every 10 check-ins earns a free RUN VTX running tank or shirt.</p><form id="loginForm"><label for="email">Email address</label><input id="email" type="email" autocomplete="email" required placeholder="you@example.com"><button type="submit">SEND SIGN-IN LINK</button></form><p class="small">No password required. We'll email you a secure sign-in link.</p></section>
-<section class="panel hidden" id="dashboard"><p class="eyebrow">YOUR PROGRESS</p><div><span class="count" id="progress">0</span><span class="sub"> / 10 CHECK-INS</span></div><div class="meter" id="meter" aria-label="Reward progress"></div><p class="sub" id="remaining"></p><button id="checkin">CHECK IN</button><p class="small" id="windowStatus"></p><div class="line"><h2>YOUR REWARDS</h2><p class="sub" id="rewards"></p></div><div class="line"><h2>ATTENDANCE</h2><ul id="history"></ul></div><button id="logout" style="background:transparent;border:1px solid #666;margin-top:16px">SIGN OUT</button></section>
-<section class="panel"><h2>THURSDAYS AT DELEON PLAZA</h2><p class="sub">Meet at 6:00 PM. Start at 6:15 PM. Check-in is available Thursday from 5:30–7:30 PM, Victoria local time. One check-in per runner per Thursday. Runs do not have to be consecutive.</p><p class="small">Hats are reserved for separate special giveaways.</p></section><p id="message" role="status" aria-live="polite"></p></main>
+<section class="panel hidden" id="auth">
+<h2>SCAN. CHECK IN. DONE.</h2>
+<p class="sub">First visit? Enter your name and email once. This phone will remember you for future Thursday runs. Every 10 check-ins earns a free RUN VTX tank or performance shirt.</p>
+<form id="registerForm">
+<label for="name">Your name</label><input id="name" type="text" autocomplete="name" maxlength="100" required placeholder="First and last name">
+<label for="email">Email address</label><input id="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com">
+<button type="submit" id="registerButton">REGISTER THIS PHONE</button>
+</form>
+<p class="small">Registration is available Thursdays, 5:30–7:30 PM Central. If you previously registered on another phone, ask a RUN VTX organizer for help. No password or email verification is required.</p>
+</section>
+<section class="panel hidden" id="dashboard">
+<p class="eyebrow">WELCOME, <span id="runnerName"></span></p>
+<p class="sub"><strong id="total">0</strong> total check-ins</p>
+<div><span class="count" id="progress">0</span><span class="sub"> / 10 TO NEXT REWARD</span></div>
+<div class="meter" id="meter" aria-label="Reward progress"></div>
+<p class="sub" id="remaining"></p>
+<button id="checkin">CHECK IN</button><p class="small" id="windowStatus"></p>
+<div class="line"><h2>YOUR REWARDS</h2><p class="sub" id="rewards"></p></div>
+<div class="line"><h2>ATTENDANCE</h2><ul id="history"></ul></div>
+<button id="logout" style="background:transparent;border:1px solid #666;margin-top:16px">REMOVE THIS PHONE</button>
+<p class="small">Removing this phone does not erase attendance or rewards, but you will need organizer help to reconnect.</p>
+</section>
+<section class="panel"><h2>THURSDAYS AT DELEON PLAZA</h2>
+<p class="sub">Meet at 6:00 PM. Start at 6:15 PM. Check-in is available Thursday from 5:30–7:30 PM Central. One check-in per runner each Thursday. Runs do not need to be consecutive.</p>
+<p class="small">Hats are reserved for special giveaways.</p></section>
+<p id="message" role="status" aria-live="polite"></p>
+</main>
 <script>
-const API='https://REPLACE-WITH-RUNVTX-WORKER.workers.dev';
+const API='https://run-vtx-rewards.josetcano.workers.dev';
+const STORAGE_KEY='runvtx_device_token_v1';
 const $=id=>document.getElementById(id);
-async function request(path,options={}){if(API.includes('REPLACE-WITH'))throw Error('Check-in service is not configured yet.');const response=await fetch(API+path,{credentials:'include',...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const body=await response.json().catch(()=>({}));if(!response.ok)throw Error(body.error||'Request failed');return body}
-function notice(message){$('message').textContent=message}
-function openNow(){const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());const get=t=>parts.find(p=>p.type===t)?.value;const mins=Number(get('hour'))*60+Number(get('minute'));return get('weekday')==='Thu'&&mins>=1050&&mins<1170}
-function render(data){$('auth').classList.add('hidden');$('dashboard').classList.remove('hidden');const total=Number(data.total_checkins||0),progress=total%10,available=Number(data.available_rewards||0);$('progress').textContent=progress;$('meter').replaceChildren(...Array.from({length:10},(_,i)=>{const s=document.createElement('span');if(i<progress)s.className='on';return s}));$('remaining').textContent=10-progress+' more check-in'+(10-progress===1?'':'s')+' until your next reward.';$('rewards').textContent=available?available+' reward(s) ready to redeem for a tank or shirt.':'No unredeemed rewards yet.';const history=$('history');history.replaceChildren(...(data.history||[]).map(date=>{const li=document.createElement('li');li.textContent=date;return li}));if(!history.children.length)history.textContent='No check-ins yet.';$('checkin').disabled=!openNow();$('windowStatus').textContent=openNow()?'Check-in window is open.':'Check-in opens Thursdays, 5:30–7:30 PM Central.'}
-async function load(){try{render(await request('/api/me'))}catch(e){$('auth').classList.remove('hidden');$('dashboard').classList.add('hidden');if(!e.message.includes('401'))notice(e.message)}}
-$('loginForm').addEventListener('submit',async e=>{e.preventDefault();try{await request('/api/auth/start',{method:'POST',body:JSON.stringify({email:$('email').value.trim()})});notice('Check your email for your secure sign-in link.')}catch(err){notice(err.message)}});
-$('checkin').addEventListener('click',async()=>{try{await request('/api/checkin',{method:'POST'});notice('You are checked in!');await load()}catch(err){notice(err.message)}});
-$('logout').addEventListener('click',async()=>{try{await request('/api/auth/logout',{method:'POST'})}finally{location.reload()}});
+const getToken=()=>localStorage.getItem(STORAGE_KEY);
+function notice(msg){$('message').textContent=msg}
+function openNow(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());const get=t=>p.find(x=>x.type===t)?.value;const mins=Number(get('hour'))*60+Number(get('minute'));return get('weekday')==='Thu'&&mins>=1050&&mins<1170}
+async function request(path,options={}){
+ const headers={'Content-Type':'application/json',...(options.headers||{})};
+ if(getToken())headers.Authorization='Bearer '+getToken();
+ const response=await fetch(API+path,{...options,headers});
+ const body=await response.json().catch(()=>({}));
+ if(!response.ok){const err=new Error(body.error||'Request failed');err.status=response.status;throw err}
+ return body;
+}
+function render(data){
+ $('auth').classList.add('hidden');$('dashboard').classList.remove('hidden');
+ $('runnerName').textContent=data.name||'RUNNER';
+ const total=Number(data.total_checkins||0),progress=total%10,available=Number(data.available_rewards||0);
+ $('total').textContent=total;$('progress').textContent=progress;
+ $('meter').replaceChildren(...Array.from({length:10},(_,i)=>{const s=document.createElement('span');if(i<progress)s.className='on';return s}));
+ $('remaining').textContent=(10-progress)+' more check-in'+(10-progress===1?'':'s')+' until your next reward.';
+ $('rewards').textContent=available?available+' reward(s) earned and ready to claim: choose a RUN VTX tank or performance shirt.':'No unclaimed rewards yet.';
+ const history=$('history');history.replaceChildren(...(data.history||[]).map(date=>{const li=document.createElement('li');li.textContent=date;return li}));
+ if(!history.children.length)history.textContent='No check-ins yet.';
+ $('checkin').disabled=!openNow();
+ $('windowStatus').textContent=openNow()?'Check-in is open now.':'Check-in opens Thursdays, 5:30–7:30 PM Central.';
+}
+async function load(){
+ if(!getToken()){$('auth').classList.remove('hidden');$('dashboard').classList.add('hidden');return}
+ try{render(await request('/api/me'))}
+ catch(err){$('auth').classList.remove('hidden');$('dashboard').classList.add('hidden');notice(err.status===401?'This phone is no longer recognized. Ask a RUN VTX organizer for help recovering your account.':err.message)}
+}
+$('registerForm').addEventListener('submit',async e=>{
+ e.preventDefault();const button=$('registerButton');button.disabled=true;
+ try{
+  const data=await request('/api/register',{method:'POST',body:JSON.stringify({name:$('name').value.trim(),email:$('email').value.trim()})});
+  localStorage.setItem(STORAGE_KEY,data.device_token);
+  notice('Phone registered! Tap CHECK IN to record today’s run.');
+  await load();
+ }catch(err){notice(err.message)}finally{button.disabled=false}
+});
+$('checkin').addEventListener('click',async()=>{
+ const button=$('checkin');button.disabled=true;
+ try{const data=await request('/api/checkin',{method:'POST'});render(data);notice('You are checked in! See you next Thursday.')}
+ catch(err){notice(err.message);await load()}finally{button.disabled=!openNow()}
+});
+$('logout').addEventListener('click',async()=>{
+ if(!confirm('Remove this phone? You will need organizer help to reconnect your existing account.'))return;
+ try{await request('/api/auth/logout',{method:'POST'});localStorage.removeItem(STORAGE_KEY);location.reload()}
+ catch(err){notice(err.message)}
+});
 load();
-</script></body></html>
+</script>
+</body></html>
