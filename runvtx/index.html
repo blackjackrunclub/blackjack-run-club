@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101010">
+<title>RUN VTX | Victoria, Texas</title>
+<style>
+:root{color-scheme:dark;font-family:Arial,Helvetica,sans-serif;background:#101010;color:#f5f1ed}
+*{box-sizing:border-box}body{margin:0}main{max-width:680px;margin:auto;padding:28px 18px 70px}
+header{border-bottom:1px solid #454040;padding-bottom:22px}
+.kicker{font-size:11px;letter-spacing:3px;color:#c8bdb8;font-weight:700}
+h1{font-size:clamp(64px,17vw,112px);line-height:.78;letter-spacing:-6px;margin:28px 0 18px;font-weight:900}
+h1 span{color:#d83c43}.tagline{font-size:12px;letter-spacing:2px;font-weight:800}
+.sub{color:#bdb4b0;line-height:1.55;font-size:14px}
+.panel{background:#1b1919;border:1px solid #464040;border-radius:13px;padding:20px;margin-top:18px}
+h2{font-size:20px;margin:0 0 10px}
+label{display:block;color:#d7ceca;font-size:12px;margin:12px 0 6px}
+input,select{width:100%;padding:13px;background:#111;border:1px solid #706666;border-radius:8px;color:white;font-size:16px}
+button{width:100%;padding:14px;border:0;border-radius:8px;background:#d83c43;color:#fff;font-weight:900;letter-spacing:1px;margin-top:12px;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#4c4444}.hidden{display:none}
+.big{font-size:48px;font-weight:900}.muted{color:#bdb4b0;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:14px 0}
+.grid i{height:12px;background:#413b3b;border-radius:3px}.grid i.on{background:#d83c43}
+.reward{border:1px solid #514747;padding:14px;border-radius:9px;margin-top:12px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#message{min-height:22px;color:#f0b1b1;font-size:13px;margin-top:12px;white-space:pre-wrap}
+.small{font-size:11px;color:#a9a09c;line-height:1.5}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:8px;border-bottom:1px solid #454040}
+footer{text-align:center;color:#a69d99;font-size:11px;letter-spacing:2px;margin-top:30px}
+@media(max-width:420px){.row{grid-template-columns:1fr}h1{letter-spacing:-4px}}
+</style>
+</head>
+<body><main>
+<header>
+<div class="kicker">VICTORIA, TEXAS · CITY OF ROSES</div>
+<h1>RUN <span>VTX</span></h1>
+<div class="tagline">ALL RUNNERS. ALL PACES. ALL TOGETHER.</div>
+<p class="sub">Thursday social run · DeLeon Plaza<br>Meet at 6:00 PM · Start at 6:15 PM</p>
+</header>
+
+<section class="panel" id="registration">
+<h2>Runner check-in</h2>
+<p class="sub">Register your name and email to start tracking your RUN VTX rewards.</p>
+<form id="registerForm">
+<label for="runnerName">Name</label><input id="runnerName" maxlength="100" required autocomplete="name">
+<label for="runnerEmail">Email</label><input id="runnerEmail" type="email" maxlength="254" required autocomplete="email">
+<button id="registerButton">REGISTER</button>
+</form>
+</section>
+
+<section class="panel hidden" id="runnerPanel">
+<div class="kicker">WELCOME BACK, <span id="welcomeName"></span></div>
+<div class="big"><span id="checkinCount">0</span><span class="muted"> CHECK-INS</span></div>
+<div class="grid" id="progressGrid"></div>
+<p class="sub" id="progressText"></p>
+<button id="simulateButton">SIMULATE THURSDAY CHECK-IN (TEST ONLY)</button>
+<p class="small">This is currently connected to the TEST API. Simulated check-ins are not real attendance records.</p>
+<div class="panel" style="padding:15px">
+<h2>Your rewards</h2><div id="rewards"></div>
+</div>
+<button class="secondary" id="logoutButton">SIGN OUT OF THIS DEVICE</button>
+</section>
+
+<section class="panel">
+<h2>Reward inventory</h2>
+<p class="sub" id="inventorySummary">Loading inventory…</p>
+<div id="inventoryRows" class="small"></div>
+<p class="small">Rewards are earned every 10 check-ins. Six pieces are reserved for the RUN VTX team. Reward selections can be changed before pickup; stock is deducted when an organizer records fulfillment.</p>
+</section>
+
+<section class="panel">
+<h2>Organizer access</h2>
+<p class="sub">Organizer tools are restricted. Use the ADMIN_TOKEN configured in Cloudflare.</p>
+<button class="secondary" id="showAdmin">OPEN ORGANIZER TOOLS</button>
+<div id="adminLogin" class="hidden">
+<label for="adminToken">Organizer token</label><input id="adminToken" type="password" autocomplete="off">
+<button id="unlockAdmin">UNLOCK</button>
+</div>
+<div id="adminPanel" class="hidden">
+<p id="adminInventorySummary" class="sub"></p>
+<button class="secondary" id="refreshAdmin">REFRESH REWARDS</button>
+<div id="adminRewards"></div>
+<h2 style="margin-top:22px">Adjust inventory</h2>
+<form id="inventoryForm">
+<label for="itemType">Item</label><select id="itemType"><option value="shirt">Performance shirt</option><option value="tank">Running tank</option></select>
+<label for="itemSize">Size</label><select id="itemSize"><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>2XL</option></select>
+<label for="itemQuantity">New total quantity</label><input id="itemQuantity" type="number" min="0" step="1" required>
+<button>SAVE INVENTORY</button>
+</form>
+<button class="secondary" id="lockAdmin">LOCK ORGANIZER TOOLS</button>
+</div>
+</section>
+<div id="message" role="status" aria-live="polite"></div>
+<footer>RUN VTX · VICTORIA, TEXAS</footer>
+</main>
+<script>
+const API='https://run-vtx-test-api.josetcano.workers.dev';
+const TOKEN_KEY='runvtx_device_token';
+let adminToken='';
+const $=id=>document.getElementById(id);
+const deviceToken=()=>localStorage.getItem(TOKEN_KEY);
+function say(message){$('message').textContent=message}
+async function api(path,{method='GET',body,admin=false}={}){
+ const headers={'Content-Type':'application/json'};
+ if(deviceToken())headers['X-Device-Token']=deviceToken();
+ if(admin)headers['X-Admin-Token']=adminToken;
+ const response=await fetch(API+path,{method,headers,body:body?JSON.stringify(body):undefined});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||'Request failed ('+response.status+')');
+ return data;
+}
+function renderRunner(data){
+ $('registration').classList.add('hidden');$('runnerPanel').classList.remove('hidden');
+ $('welcomeName').textContent=data.name;
+ const count=Number(data.total_checkins||0),progress=count%10;
+ $('checkinCount').textContent=count;
+ $('progressGrid').replaceChildren(...Array.from({length:10},(_,i)=>{const el=document.createElement('i');if(i<progress)el.className='on';return el}));
+ $('progressText').textContent=(10-progress)+' more check-ins until your next reward.';
+ renderRewards(data.rewards||[]);
+}
+function renderRewards(items){
+ const root=$('rewards');root.replaceChildren();
+ if(!items.length){root.textContent='No rewards earned yet.';return}
+ items.forEach(reward=>{
+  const card=document.createElement('div');card.className='reward';
+  const heading=document.createElement('strong');heading.textContent='Reward at '+reward.milestone+' check-ins';card.append(heading);
+  const detail=document.createElement('p');detail.className='small';
+  detail.textContent=reward.status==='fulfilled'?'Fulfilled — merchandise handed out':reward.status==='claimed'?'Selection saved. You can change it before pickup.':'Choose your reward below.';
+  card.append(detail);
+  if(reward.status!=='fulfilled'){
+   const row=document.createElement('div');row.className='row';
+   const type=document.createElement('select');type.setAttribute('aria-label','Merchandise type');
+   [['shirt','Performance shirt'],['tank','Running tank']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;type.append(o)});
+   if(reward.reward_type)type.value=reward.reward_type;
+   const size=document.createElement('select');size.setAttribute('aria-label','Size');
+   ['XS','S','M','L','XL','2XL'].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;size.append(o)});
+   if(reward.size)size.value=reward.size;
+   row.append(type,size);card.append(row);
+   const save=document.createElement('button');save.textContent=reward.status==='claimed'?'UPDATE SELECTION':'SELECT SHIRT OR TANK';
+   save.onclick=async()=>{save.disabled=true;try{await api('/api/rewards/claim',{method:'POST',body:{milestone:Number(reward.milestone),reward_type:type.value,size:size.value}});say('Reward selection saved.');await loadRunner();await loadInventory()}catch(e){say(e.message)}finally{save.disabled=false}};
+   card.append(save);
+  }else{const p=document.createElement('p');p.className='small';p.textContent=(reward.reward_type||'')+' '+(reward.size||'');card.append(p)}
+  root.append(card);
+ });
+}
+async function loadRunner(){
+ if(!deviceToken())return;
+ try{renderRunner(await api('/api/me'))}
+ catch(e){localStorage.removeItem(TOKEN_KEY);$('runnerPanel').classList.add('hidden');$('registration').classList.remove('hidden');say(e.message)}
+}
+$('registerForm').onsubmit=async e=>{
+ e.preventDefault();$('registerButton').disabled=true;
+ try{const data=await api('/api/register',{method:'POST',body:{name:$('runnerName').value.trim(),email:$('runnerEmail').value.trim()}});localStorage.setItem(TOKEN_KEY,data.token);say('Registration successful.');await loadRunner()}
+ catch(err){say(err.message)}finally{$('registerButton').disabled=false}
+};
+$('simulateButton').onclick=async()=>{
+ const b=$('simulateButton');b.disabled=true;
+ try{const me=await api('/api/me');const dates=(me.history||[]).map(x=>x.run_date).sort();let next='2026-01-01';if(dates.length){const d=new Date(dates[0]+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-7);next=d.toISOString().slice(0,10)}await api('/api/test-checkin',{method:'POST',body:{run_date:next}});await loadRunner();say('TEST check-in recorded. This is not actual attendance.')}
+ catch(e){say(e.message)}finally{b.disabled=false}
+};
+$('logoutButton').onclick=()=>{localStorage.removeItem(TOKEN_KEY);location.reload()};
+async function loadInventory(){
+ try{const data=await api('/api/inventory');$('inventorySummary').textContent=data.available_for_rewards+' available for runner rewards · '+data.team_reserved+' reserved for the team · '+data.total_stock+' total on hand';$('inventoryRows').textContent=(data.sizes||[]).map(x=>(x.item_type==='tank'?'Tank':'Shirt')+' '+x.size+': '+x.quantity).join(' · ')}
+ catch(e){$('inventorySummary').textContent='Inventory temporarily unavailable: '+e.message}
+}
+$('showAdmin').onclick=()=>$('adminLogin').classList.toggle('hidden');
+$('unlockAdmin').onclick=async()=>{adminToken=$('adminToken').value.trim();try{await refreshAdmin();$('adminLogin').classList.add('hidden');$('adminPanel').classList.remove('hidden');$('showAdmin').classList.add('hidden');say('Organizer tools unlocked.')}catch(e){adminToken='';say('Organizer access failed: '+e.message)}};
+async function refreshAdmin(){
+ const data=await api('/api/admin/rewards',{admin:true});
+ $('adminInventorySummary').textContent=data.inventory.total_stock+' on hand · '+data.inventory.team_reserved+' team reserved · '+data.inventory.available_for_rewards+' available for rewards';
+ const root=$('adminRewards');root.replaceChildren();
+ data.rewards.forEach(r=>{
+  const card=document.createElement('div');card.className='reward';
+  const p=document.createElement('p');p.textContent=r.name+' · '+r.milestone+' check-ins · '+(r.reward_type||'Not selected')+' '+(r.size||'')+' · '+r.status;card.append(p);
+  if(r.status==='claimed'){
+   const b=document.createElement('button');b.textContent='MARK HANDED OUT';
+   b.onclick=async()=>{if(!confirm('Confirm this runner received the selected merchandise?'))return;b.disabled=true;try{await api('/api/admin/fulfill',{method:'POST',admin:true,body:{runner_id:r.runner_id,milestone:r.milestone}});await refreshAdmin();await loadInventory();say('Pickup recorded and inventory reduced.')}catch(e){say(e.message);b.disabled=false}};
+   card.append(b);
+  }root.append(card);
+ });
+}
+$('refreshAdmin').onclick=async()=>{try{await refreshAdmin();say('Organizer data refreshed.')}catch(e){say(e.message)}};
+$('inventoryForm').onsubmit=async e=>{e.preventDefault();try{await api('/api/admin/inventory',{method:'POST',admin:true,body:{reward_type:$('itemType').value,size:$('itemSize').value,quantity:Number($('itemQuantity').value)}});await refreshAdmin();await loadInventory();say('Inventory updated.')}catch(err){say(err.message)}};
+$('lockAdmin').onclick=()=>{adminToken='';$('adminToken').value='';$('adminPanel').classList.add('hidden');$('showAdmin').classList.remove('hidden');say('Organizer tools locked.')};
+loadRunner();loadInventory();
+</script>
+</body></html>
