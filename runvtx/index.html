@@ -105,7 +105,7 @@ async function api(path,{method='GET',body,admin=false}={}){
  const headers={'Content-Type':'application/json'};
  if(deviceToken())headers['X-Device-Token']=deviceToken();
  if(admin)headers['X-Admin-Token']=adminToken;
- const response=await fetch(API+path,{method,headers,body:body?JSON.stringify(body):undefined});
+ const response=await fetch(API+path,{method,headers,cache:'no-store',body:body?JSON.stringify(body):undefined});
  const data=await response.json().catch(()=>({}));
  if(!response.ok)throw new Error(data.error||'Request failed ('+response.status+')');
  return data;
@@ -120,6 +120,7 @@ function renderRunner(data){
  renderRewards(data.rewards||[]);
 }
 let publicSizes=[];
+const isAvailable=item=>Boolean(item&&(isAvailable(item)||item.available==='true'||(item.available===undefined&&Number(item.quantity)>0)));
 function renderRewards(items){
  const root=$('rewards');root.replaceChildren();
  if(!items.length){root.textContent='No rewards earned yet.';return}
@@ -136,12 +137,12 @@ function renderRewards(items){
    if(reward.reward_type)type.value=reward.reward_type;
    const size=document.createElement('select');size.setAttribute('aria-label','Size');
    ['XS','S','M','L','XL','2XL'].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;size.append(o)});
-   const refreshSizes=()=>{const previous=size.value||reward.size||'XS';size.replaceChildren();['XS','S','M','L','XL','2XL'].forEach(v=>{const stock=publicSizes.find(x=>x.item_type===type.value&&x.size===v);const available=stock&&stock.available===true;const o=document.createElement('option');o.value=v;o.textContent=v+(available?'':' — Out of Stock');size.append(o)});size.value=previous};
+   const refreshSizes=()=>{const previous=size.value||reward.size||'XS';size.replaceChildren();['XS','S','M','L','XL','2XL'].forEach(v=>{const stock=publicSizes.find(x=>x.item_type===type.value&&x.size===v);const available=stock&&isAvailable(stock);const o=document.createElement('option');o.value=v;o.textContent=v+(available?'':' — Out of Stock');size.append(o)});size.value=previous};
    type.onchange=refreshSizes;refreshSizes();
    if(reward.size)size.value=reward.size;
    row.append(type,size);card.append(row);
    const save=document.createElement('button');save.textContent=reward.status==='claimed'?'UPDATE SELECTION':'SELECT SHIRT OR TANK';
-   save.onclick=async()=>{const stock=publicSizes.find(x=>x.item_type===type.value&&x.size===size.value);if(!stock||stock.available!==true){say('That size is currently out of stock. You can wait for a restock or select another size.');return}save.disabled=true;try{await api('/api/rewards/claim',{method:'POST',body:{milestone:Number(reward.milestone),reward_type:type.value,size:size.value}});say('Reward selection saved.');await loadRunner();await loadInventory()}catch(e){say(e.message)}finally{save.disabled=false}};
+   save.onclick=async()=>{const stock=publicSizes.find(x=>x.item_type===type.value&&x.size===size.value);if(!stock||!isAvailable(stock)){say('That size is currently out of stock. You can wait for a restock or select another size.');return}save.disabled=true;try{await api('/api/rewards/claim',{method:'POST',body:{milestone:Number(reward.milestone),reward_type:type.value,size:size.value}});say('Reward selection saved.');await loadRunner();await loadInventory()}catch(e){say(e.message)}finally{save.disabled=false}};
    card.append(save);
   }else{const p=document.createElement('p');p.className='small';p.textContent=(reward.reward_type||'')+' '+(reward.size||'');card.append(p)}
   root.append(card);
@@ -167,8 +168,8 @@ async function loadInventory(){
  try{
   const data=await api('/api/inventory');
   publicSizes=data.sizes||[];
-  $('inventorySummary').textContent='Available sizes for shirts and tanks (no quantities shown).';
-  $('inventoryRows').textContent=['shirt','tank'].map(t=>(t==='shirt'?'Performance shirts: ':'Running tanks: ')+['XS','S','M','L','XL','2XL'].map(s=>{const item=publicSizes.find(x=>x.item_type===t&&x.size===s);return s+((item&&item.available===true)?' ✓':' (Out of Stock)')}).join(' · ')).join(' | ');
+  $('inventorySummary').textContent='Available sizes for shirts and tanks (updated availability view).';
+  $('inventoryRows').textContent=['shirt','tank'].map(t=>(t==='shirt'?'Performance shirts: ':'Running tanks: ')+['XS','S','M','L','XL','2XL'].map(s=>{const item=publicSizes.find(x=>x.item_type===t&&x.size===s);return s+((item&&isAvailable(item))?' ✓':' (Out of Stock)')}).join(' · ')).join(' | ');
   if(deviceToken())await loadRunner();
  }catch(e){$('inventorySummary').textContent='Size availability temporarily unavailable: '+e.message}
 }
