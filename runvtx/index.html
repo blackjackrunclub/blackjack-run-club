@@ -151,7 +151,7 @@ function renderRewards(items){
 async function loadRunner(){
  if(!deviceToken())return;
  try{renderRunner(await api('/api/me'))}
- catch(e){localStorage.removeItem(TOKEN_KEY);$('runnerPanel').classList.add('hidden');$('registration').classList.remove('hidden');say(e.message)}
+ catch(e){$('runnerPanel').classList.add('hidden');$('registration').classList.remove('hidden');say('Could not load your existing account. Your saved device token was kept. '+e.message)}
 }
 $('registerForm').onsubmit=async e=>{
  e.preventDefault();$('registerButton').disabled=true;
