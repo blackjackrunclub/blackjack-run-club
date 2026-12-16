@@ -119,6 +119,7 @@ function renderRunner(data){
  $('progressText').textContent=(10-progress)+' more check-ins until your next reward.';
  renderRewards(data.rewards||[]);
 }
+let publicSizes=[];
 function renderRewards(items){
  const root=$('rewards');root.replaceChildren();
  if(!items.length){root.textContent='No rewards earned yet.';return}
@@ -135,10 +136,12 @@ function renderRewards(items){
    if(reward.reward_type)type.value=reward.reward_type;
    const size=document.createElement('select');size.setAttribute('aria-label','Size');
    ['XS','S','M','L','XL','2XL'].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;size.append(o)});
+   const refreshSizes=()=>{const previous=size.value||reward.size||'XS';size.replaceChildren();['XS','S','M','L','XL','2XL'].forEach(v=>{const stock=publicSizes.find(x=>x.item_type===type.value&&x.size===v);const available=stock&&Number(stock.quantity)>0;const o=document.createElement('option');o.value=v;o.textContent=v+(available?'':' — Out of Stock');size.append(o)});size.value=previous};
+   type.onchange=refreshSizes;refreshSizes();
    if(reward.size)size.value=reward.size;
    row.append(type,size);card.append(row);
    const save=document.createElement('button');save.textContent=reward.status==='claimed'?'UPDATE SELECTION':'SELECT SHIRT OR TANK';
-   save.onclick=async()=>{save.disabled=true;try{await api('/api/rewards/claim',{method:'POST',body:{milestone:Number(reward.milestone),reward_type:type.value,size:size.value}});say('Reward selection saved.');await loadRunner();await loadInventory()}catch(e){say(e.message)}finally{save.disabled=false}};
+   save.onclick=async()=>{const stock=publicSizes.find(x=>x.item_type===type.value&&x.size===size.value);if(!stock||Number(stock.quantity)<=0){say('That size is currently out of stock. You can wait for a restock or select another size.');return}save.disabled=true;try{await api('/api/rewards/claim',{method:'POST',body:{milestone:Number(reward.milestone),reward_type:type.value,size:size.value}});say('Reward selection saved.');await loadRunner();await loadInventory()}catch(e){say(e.message)}finally{save.disabled=false}};
    card.append(save);
   }else{const p=document.createElement('p');p.className='small';p.textContent=(reward.reward_type||'')+' '+(reward.size||'');card.append(p)}
   root.append(card);
@@ -161,8 +164,13 @@ $('simulateButton').onclick=async()=>{
 };
 $('logoutButton').onclick=()=>{localStorage.removeItem(TOKEN_KEY);location.reload()};
 async function loadInventory(){
- try{const data=await api('/api/inventory');$('inventorySummary').textContent=data.available_for_rewards+' available for runner rewards · '+data.team_reserved+' reserved for the team · '+data.total_stock+' total on hand';$('inventoryRows').textContent=(data.sizes||[]).map(x=>(x.item_type==='tank'?'Tank':'Shirt')+' '+x.size+': '+x.quantity).join(' · ')}
- catch(e){$('inventorySummary').textContent='Inventory temporarily unavailable: '+e.message}
+ try{
+  const data=await api('/api/inventory');
+  publicSizes=data.sizes||[];
+  $('inventorySummary').textContent='Available sizes for shirts and tanks (no quantities shown).';
+  $('inventoryRows').textContent=['shirt','tank'].map(t=>(t==='shirt'?'Performance shirts: ':'Running tanks: ')+['XS','S','M','L','XL','2XL'].map(s=>{const item=publicSizes.find(x=>x.item_type===t&&x.size===s);return s+((item&&Number(item.quantity)>0)?' ✓':' (Out of Stock)')}).join(' · ')).join(' | ');
+  if(deviceToken())await loadRunner();
+ }catch(e){$('inventorySummary').textContent='Size availability temporarily unavailable: '+e.message}
 }
 $('showAdmin').onclick=()=>$('adminLogin').classList.toggle('hidden');
 $('unlockAdmin').onclick=async()=>{adminToken=$('adminToken').value.trim();try{await refreshAdmin();$('adminLogin').classList.add('hidden');$('adminPanel').classList.remove('hidden');$('showAdmin').classList.add('hidden');say('Organizer tools unlocked.')}catch(e){adminToken='';say('Organizer access failed: '+e.message)}};
