@@ -62,7 +62,9 @@ footer{text-align:center;color:#a69d99;font-size:11px;letter-spacing:2px;margin-
 <div class="big"><span id="checkinCount">0</span><span class="muted"> CHECK-INS</span></div>
 <div class="grid" id="progressGrid"></div>
 <p class="sub" id="progressText"></p>
-<button id="simulateButton">SIMULATE THURSDAY CHECK-IN (TEST ONLY)</button>
+<p class="sub" id="checkinWindowStatus">Checking Thursday check-in hours…</p>
+<button id="realCheckinButton" disabled>THURSDAY CHECK-IN</button>
+<button class="secondary" id="simulateButton">SIMULATE THURSDAY CHECK-IN (TEST ONLY)</button>
 <p class="small">This is currently connected to the TEST API. Simulated check-ins are not real attendance records.</p>
 <div class="panel" style="padding:15px">
 <h2>Your rewards</h2><div id="rewards"></div>
@@ -180,6 +182,24 @@ $('registerForm').onsubmit=async e=>{
  try{const data=await api('/api/register',{method:'POST',body:{name:$('runnerName').value.trim(),email:$('runnerEmail').value.trim()}});localStorage.setItem(TOKEN_KEY,data.token);say('Registration successful.');await loadRunner()}
  catch(err){say(err.message)}finally{$('registerButton').disabled=false}
 };
+function getChicagoWindow(now=new Date()){
+ const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);
+ const p=k=>parts.find(x=>x.type===k)?.value;
+ const mins=Number(p('hour'))*60+Number(p('minute'));
+ return {open:p('weekday')==='Thu'&&mins>=1050&&mins<=1170,day:p('weekday'),time:p('hour')+':'+p('minute')};
+}
+function updateCheckinWindow(){
+ const w=getChicagoWindow();
+ $('realCheckinButton').disabled=!w.open;
+ $('checkinWindowStatus').textContent=w.open?'Thursday check-in is OPEN (5:30–7:30 PM Central).':'Thursday check-in is CLOSED. Opens Thursdays 5:30–7:30 PM Central. Current Central time: '+w.day+' '+w.time+'.';
+}
+$('realCheckinButton').onclick=async()=>{
+ const b=$('realCheckinButton');b.disabled=true;
+ try{const result=await api('/api/checkin',{method:'POST'});await loadRunner();say(result.message||'Thursday check-in recorded. Only one check-in is allowed per Thursday.')}
+ catch(e){say('Check-in not recorded: '+e.message)}finally{updateCheckinWindow()}
+};
+updateCheckinWindow();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateCheckinWindow()});
 $('simulateButton').onclick=async()=>{
  const b=$('simulateButton');b.disabled=true;
  try{const me=await api('/api/me');const dates=(me.history||[]).map(x=>x.run_date).sort();let next='2026-01-01';if(dates.length){const d=new Date(dates[0]+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-7);next=d.toISOString().slice(0,10)}await api('/api/test-checkin',{method:'POST',body:{run_date:next}});await loadRunner();say('TEST check-in recorded. This is not actual attendance.')}
