@@ -91,6 +91,8 @@ footer{text-align:center;color:#a69d99;font-size:11px;letter-spacing:2px;margin-
 <p id="adminInventorySummary" class="sub"></p>
 <button class="secondary" id="refreshAdmin">REFRESH REWARDS</button>
 <button class="secondary" id="testDuplicate">TEST DUPLICATE CHECK-IN (TEST DATA)</button>
+<button class="secondary" id="testWindow">TEST THURSDAY HOURS (READ ONLY)</button>
+<p class="small" id="windowTestResult">Checks opening, closing and off-hours without recording attendance.</p>
 <p class="small" id="duplicateResult">Runs with a new temporary test runner; does not change your check-ins or inventory.</p>
 <div id="adminRewards"></div>
 <h2 style="margin-top:22px">Adjust inventory</h2>
@@ -233,6 +235,29 @@ async function refreshAdmin(){
   }root.append(card);
  });
 }
+$('testWindow').onclick=async()=>{
+ const button=$('testWindow');const out=$('windowTestResult');button.disabled=true;out.textContent='Checking time restrictions…';
+ const tests=[
+  ['Thursday 5:29 PM','2026-12-17T17:29:00-06:00',false],
+  ['Thursday 5:30 PM','2026-12-17T17:30:00-06:00',true],
+  ['Thursday 7:30 PM','2026-12-17T19:30:00-06:00',true],
+  ['Thursday 7:31 PM','2026-12-17T19:31:00-06:00',false],
+  ['Wednesday 6 PM','2026-12-16T18:00:00-06:00',false],
+  ['Summer Thursday 6 PM','2027-07-01T18:00:00-05:00',true]
+ ];
+ try{
+  const results=[];
+  for(const [label,timestamp,expected] of tests){
+   const response=await fetch(API+'/api/admin/test-window',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Token':adminToken},body:JSON.stringify({timestamp}),cache:'no-store'});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||'HTTP '+response.status);
+   results.push({label,pass:data.allowed===expected,actual:data.allowed});
+  }
+  const passed=results.every(x=>x.pass);
+  out.textContent=(passed?'PASS':'NEEDS REVIEW')+': '+results.filter(x=>x.pass).length+'/'+results.length+' time-window checks. '+results.filter(x=>!x.pass).map(x=>x.label+' returned '+x.actual).join('; ');
+ }catch(e){out.textContent='TEST ERROR: '+e.message}
+ finally{button.disabled=false}
+};
 $('testDuplicate').onclick=async()=>{
  const b=$('testDuplicate');b.disabled=true;
  const out=$('duplicateResult');out.textContent='Testing duplicate check-in protection…';
