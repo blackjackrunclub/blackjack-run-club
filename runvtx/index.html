@@ -90,6 +90,8 @@ footer{text-align:center;color:#a69d99;font-size:11px;letter-spacing:2px;margin-
 <div id="adminPanel" class="hidden">
 <p id="adminInventorySummary" class="sub"></p>
 <button class="secondary" id="refreshAdmin">REFRESH REWARDS</button>
+<button class="secondary" id="testDuplicate">TEST DUPLICATE CHECK-IN (TEST DATA)</button>
+<p class="small" id="duplicateResult">Runs with a new temporary test runner; does not change your check-ins or inventory.</p>
 <div id="adminRewards"></div>
 <h2 style="margin-top:22px">Adjust inventory</h2>
 <form id="inventoryForm">
@@ -231,6 +233,26 @@ async function refreshAdmin(){
   }root.append(card);
  });
 }
+$('testDuplicate').onclick=async()=>{
+ const b=$('testDuplicate');b.disabled=true;
+ const out=$('duplicateResult');out.textContent='Testing duplicate check-in protection…';
+ try{
+  const unique='duplicate-check-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
+  const registered=await fetch(API+'/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'RUN VTX duplicate test',email:unique+'@example.invalid'})});
+  const reg=await registered.json().catch(()=>({}));
+  if(!registered.ok||!reg.token)throw new Error(reg.error||'Could not create temporary test runner');
+  const options={method:'POST',headers:{'Content-Type':'application/json','X-Device-Token':reg.token},body:JSON.stringify({run_date:'2026-12-17'})};
+  const first=await fetch(API+'/api/test-checkin',options);const firstData=await first.json().catch(()=>({}));
+  const second=await fetch(API+'/api/test-checkin',options);const secondData=await second.json().catch(()=>({}));
+  const meResponse=await fetch(API+'/api/me',{headers:{'X-Device-Token':reg.token},cache:'no-store'});
+  const me=await meResponse.json().catch(()=>({}));
+  const count=Number(me.total_checkins);
+  const passed=first.ok&&!second.ok&&count===1;
+  out.textContent=passed?'PASS: First Thursday check-in accepted; duplicate rejected; temporary runner total stayed at 1.':'NEEDS REVIEW: first '+first.status+', second '+second.status+', temporary total '+(Number.isFinite(count)?count:'unavailable')+'. '+(secondData.error||firstData.error||'');
+  say(passed?'Duplicate check-in protection passed on the test API.':'Duplicate check-in test needs review.');
+ }catch(e){out.textContent='TEST ERROR: '+e.message}
+ finally{b.disabled=false}
+};
 $('refreshAdmin').onclick=async()=>{try{await refreshAdmin();say('Organizer data refreshed.')}catch(e){say(e.message)}};
 $('inventoryForm').onsubmit=async e=>{e.preventDefault();try{await api('/api/admin/inventory',{method:'POST',admin:true,body:{reward_type:$('itemType').value,size:$('itemSize').value,quantity:Number($('itemQuantity').value)}});await refreshAdmin();await loadInventory();say('Inventory updated.')}catch(err){say(err.message)}};
 $('lockAdmin').onclick=()=>{adminToken='';$('adminToken').value='';$('adminPanel').classList.add('hidden');$('showAdmin').classList.remove('hidden');say('Organizer tools locked.')};
