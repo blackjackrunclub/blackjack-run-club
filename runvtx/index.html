@@ -64,6 +64,7 @@ footer{text-align:center;color:#a69d99;font-size:11px;letter-spacing:2px;margin-
 <div class="grid" id="progressGrid"></div>
 <p class="sub" id="progressText"></p>
 <p class="sub" id="checkinWindowStatus">Checking Thursday check-in hours…</p>
+<p class="small">At check-in, your phone will ask for location permission. You must be near DeLeon Plaza. If GPS fails, ask an organizer for help. GPS verification is being tested and is not yet enforced by the server.</p>
 <button id="realCheckinButton" disabled>THURSDAY CHECK-IN</button>
 <button class="secondary" id="simulateButton">SIMULATE THURSDAY CHECK-IN (TEST ONLY)</button>
 <p class="small">This is currently connected to the TEST API. Simulated check-ins are not real attendance records.</p>
@@ -200,7 +201,16 @@ function updateCheckinWindow(){
 }
 $('realCheckinButton').onclick=async()=>{
  const b=$('realCheckinButton');b.disabled=true;
- try{const result=await api('/api/checkin',{method:'POST'});await loadRunner();say(result.message||'Thursday check-in recorded. Only one check-in is allowed per Thursday.')}
+ try{
+  if(!navigator.geolocation)throw new Error('This device does not support GPS. Ask an organizer for help.');
+  say('Checking your location at DeLeon Plaza…');
+  const position=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:15000,maximumAge:0}));
+  const latitude=position.coords.latitude,longitude=position.coords.longitude,accuracy=position.coords.accuracy;
+  if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||!Number.isFinite(accuracy))throw new Error('Could not verify your location. Ask an organizer for help.');
+  if(accuracy>100)throw new Error('Your GPS accuracy is too low. Move outdoors and try again, or ask an organizer.');
+  const result=await api('/api/checkin',{method:'POST',body:{latitude,longitude,accuracy}});
+  await loadRunner();say(result.message||'Thursday check-in recorded. Only one check-in is allowed per Thursday.');
+}
  catch(e){say('Check-in not recorded: '+e.message)}finally{updateCheckinWindow()}
 };
 updateCheckinWindow();
