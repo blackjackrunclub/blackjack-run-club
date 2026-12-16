@@ -47,6 +47,14 @@ footer{text-align:center;color:#a69d99;font-size:11px;letter-spacing:2px;margin-
 <label for="runnerEmail">Email</label><input id="runnerEmail" type="email" maxlength="254" required autocomplete="email">
 <button id="registerButton">REGISTER</button>
 </form>
+<div style="margin-top:18px;border-top:1px solid #454040;padding-top:14px">
+<button class="secondary" type="button" id="showRestore">RESTORE EXISTING TEST ACCOUNT</button>
+<div id="restorePanel" class="hidden">
+<p class="small">On your original test website, open Chrome DevTools → Application → Local storage, copy the Value of runvtx_test_device_token_v1, then paste it below. Your token stays on this device.</p>
+<label for="restoreToken">Existing device token</label><input id="restoreToken" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your existing token">
+<button type="button" id="restoreButton">RESTORE MY CHECK-INS</button>
+</div>
+</div>
 </section>
 
 <section class="panel hidden" id="runnerPanel">
@@ -120,7 +128,7 @@ function renderRunner(data){
  renderRewards(data.rewards||[]);
 }
 let publicSizes=[];
-const isAvailable=item=>Boolean(item&&(isAvailable(item)||item.available==='true'||(item.available===undefined&&Number(item.quantity)>0)));
+const isAvailable=item=>Boolean(item&&(item.available===true||item.available==='true'||(item.available===undefined&&Number(item.quantity)>0)));
 function renderRewards(items){
  const root=$('rewards');root.replaceChildren();
  if(!items.length){root.textContent='No rewards earned yet.';return}
@@ -153,6 +161,20 @@ async function loadRunner(){
  try{renderRunner(await api('/api/me'))}
  catch(e){$('runnerPanel').classList.add('hidden');$('registration').classList.remove('hidden');say('Could not load your existing account. Your saved device token was kept. '+e.message)}
 }
+$('showRestore').onclick=()=>{$('restorePanel').classList.toggle('hidden')};
+$('restoreButton').onclick=async()=>{
+ const token=$('restoreToken').value.trim();
+ if(!token){say('Paste your existing device token first.');return}
+ const button=$('restoreButton');button.disabled=true;
+ try{
+  const response=await fetch(API+'/api/me',{headers:{'X-Device-Token':token},cache:'no-store'});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.name)throw new Error(data.error||'Token not recognized by the test API');
+  localStorage.setItem(TOKEN_KEY,token);
+  $('restoreToken').value='';renderRunner(data);say('Your existing account has been restored on this device.');
+ }catch(e){say('Could not restore: '+e.message+'. Your original account has not been changed.')}
+ finally{button.disabled=false}
+};
 $('registerForm').onsubmit=async e=>{
  e.preventDefault();$('registerButton').disabled=true;
  try{const data=await api('/api/register',{method:'POST',body:{name:$('runnerName').value.trim(),email:$('runnerEmail').value.trim()}});localStorage.setItem(TOKEN_KEY,data.token);say('Registration successful.');await loadRunner()}
