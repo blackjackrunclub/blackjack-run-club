@@ -67,9 +67,44 @@ export default {async fetch(req,env){
   catch(e){if(await env.DB.prepare('SELECT id FROM runners WHERE email=?').bind(email).first())return err('Email already registered. Ask an organizer for help.',409);throw e}
   return json({ok:true,token:key},201);
  }
+ if(path==='/api/recover'&&method==='POST'){
+  const b=await read(req),email=String(b.email||'').trim().toLowerCase(),code=String(b.code||'').trim().toLowerCase();
+  if(email.length>254||!email.includes('@')||!/^[a-f0-9]{32}$/.test(code))return err('Invalid or expired recovery code.',400);
+  const digest=await hash(code),id=uuid(),key=token(),keyHash=await hash(key);
+  const result=await env.DB.batch([
+   env.DB.prepare("INSERT INTO device_sessions(id,runner_id,token_hash) SELECT ?,r.id,? FROM login_tokens t JOIN runners r ON r.email=t.email WHERE t.email=? AND t.token_hash=? AND t.used_at IS NULL AND datetime(t.expires_at)>CURRENT_TIMESTAMP").bind(id,keyHash,email,digest),
+   env.DB.prepare("UPDATE device_sessions SET revoked_at=CURRENT_TIMESTAMP WHERE runner_id=(SELECT runner_id FROM device_sessions WHERE id=?) AND id<>? AND revoked_at IS NULL").bind(id,id),
+   env.DB.prepare("UPDATE login_tokens SET used_at=CURRENT_TIMESTAMP WHERE email=? AND token_hash=? AND used_at IS NULL AND EXISTS(SELECT 1 FROM device_sessions WHERE id=?)").bind(email,digest,id)
+  ]);
+  if(!result[0].meta.changes)return err('Invalid or expired recovery code.',400);
+  return json({ok:true,token:key});
+ }
  if(path.startsWith('/api/admin/')){
   if(!env.ADMIN_TOKEN)return err('Organizer access is not configured.',503);
   if(!await isAdmin(req,env))return err('Organizer access required.',403);
+  if(path==='/api/admin/attendance'&&method==='GET'){
+   const today=windowAt().date,latest=new Date(today+'T12:00:00Z');
+   latest.setUTCDate(latest.getUTCDate()-((latest.getUTCDay()+3)%7));
+   const defaultDate=latest.toISOString().slice(0,10)<LAUNCH?LAUNCH:latest.toISOString().slice(0,10);
+   const date=new URL(req.url).searchParams.get('date')||defaultDate;
+   const d=new Date(date+'T12:00:00Z');
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==date||d.getUTCDay()!==4||date<LAUNCH)return err('Select a Thursday on or after launch.');
+   const rows=(await env.DB.prepare("SELECT r.id AS runner_id,r.name,r.email,COUNT(c.id) AS total_checkins,COALESCE(MAX(CASE WHEN c.run_date=? THEN 1 ELSE 0 END),0) AS attended FROM runners r LEFT JOIN checkins c ON c.runner_id=r.id GROUP BY r.id,r.name,r.email ORDER BY r.name COLLATE NOCASE,r.email").bind(date).all()).results;
+   const weekly=(await env.DB.prepare('SELECT run_date,COUNT(*) AS total FROM checkins GROUP BY run_date ORDER BY run_date DESC LIMIT 12').all()).results;
+   return json({date,registered:rows.length,attended:rows.reduce((n,r)=>n+r.attended,0),total_checkins:rows.reduce((n,r)=>n+r.total_checkins,0),runners:rows,weekly});
+  }
+  if(path==='/api/admin/recovery'&&method==='POST'){
+   const b=await read(req);
+   if(typeof b.runner_id!=='string'||b.runner_id.length>100)return err('Select a registered runner.');
+   const r=await env.DB.prepare('SELECT email FROM runners WHERE id=?').bind(b.runner_id).first();
+   if(!r)return err('Runner not found.',404);
+   const code=hex(crypto.getRandomValues(new Uint8Array(16)));
+   await env.DB.batch([
+    env.DB.prepare('UPDATE login_tokens SET used_at=CURRENT_TIMESTAMP WHERE email=? AND used_at IS NULL').bind(r.email),
+    env.DB.prepare("INSERT INTO login_tokens(id,email,token_hash,expires_at) VALUES(?,?,?,datetime('now','+15 minutes'))").bind(uuid(),r.email,await hash(code))
+   ]);
+   return json({code,expires_in_minutes:15});
+  }
   if(path==='/api/admin/rewards'&&method==='GET'){
    const rows=await env.DB.prepare('SELECT r.id AS runner_id,r.name,w.milestone,w.reward_type,w.size,w.status,w.earned_at,w.fulfilled_at FROM rewards w JOIN runners r ON r.id=w.runner_id ORDER BY w.milestone,r.name').all();
    return json({rewards:rows.results,inventory:await inventory(env)});
