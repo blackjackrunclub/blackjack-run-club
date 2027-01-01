@@ -60,7 +60,7 @@ footer{text-align:center;color:#a69d99;font-size:11px;letter-spacing:2px;margin-
 <div class="grid" id="progressGrid"></div>
 <p class="sub" id="progressText"></p>
 <p class="sub" id="checkinWindowStatus">Checking Thursday check-in hours…</p>
-<p class="small">Check in near DeLeon Plaza. Your phone will request location permission. If your location cannot be verified, ask an organizer for help.</p>
+<p class="small">Check in near DeLeon Plaza. Your phone will request location permission. Your location is used to validate check-in and is not stored. If your location cannot be verified, ask an organizer for help.</p>
 <button id="realCheckinButton" disabled>THURSDAY CHECK-IN</button>
 <div class="panel" style="padding:15px">
 <h2>Your rewards</h2><div id="rewards"></div>
@@ -87,7 +87,7 @@ footer{text-align:center;color:#a69d99;font-size:11px;letter-spacing:2px;margin-
 <button id="unlockAdmin">UNLOCK</button>
 </div>
 <div id="adminPanel" class="hidden">
-<p id="adminInventorySummary" class="sub"></p>
+<p id="adminInventorySummary" class="sub"></p><div id="adminStockRows" class="small"></div>
 <button class="secondary" id="refreshAdmin">REFRESH REWARDS</button>
 <div id="adminRewards"></div>
 <h2 style="margin-top:22px">Adjust inventory</h2>
@@ -217,6 +217,7 @@ $('unlockAdmin').onclick=async()=>{adminToken=$('adminToken').value.trim();try{a
 async function refreshAdmin(){
  const data=await api('/api/admin/rewards',{admin:true});
  $('adminInventorySummary').textContent=data.inventory.total_stock+' on hand · '+data.inventory.team_reserved+' team reserved · '+data.inventory.available_for_rewards+' available for rewards';
+ $('adminStockRows').textContent=['shirt','tank'].map(t=>(t==='shirt'?'Shirts: ':'Tanks: ')+(data.inventory.sizes||[]).filter(x=>x.item_type===t).map(x=>x.size+': '+x.quantity).join(' · ')).join(' | ');
  const root=$('adminRewards');root.replaceChildren();
  data.rewards.forEach(r=>{
   const card=document.createElement('div');card.className='reward';
