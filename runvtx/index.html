@@ -32,6 +32,7 @@ footer{text-align:center;color:#a69d99;font-size:11px;letter-spacing:2px;margin-
 @media(max-width:420px){.row{grid-template-columns:1fr}h1{letter-spacing:-4px}}
 
 .route-list{display:grid;gap:12px;margin-top:16px}.route-card{border:1px solid #514747;border-left:4px solid #eee;border-radius:9px;padding:14px}.route-card.red-route{border-left-color:#d83c43}.route-card h3{margin:0 0 5px;font-size:17px}.route-card p{margin:4px 0 12px;color:#c7bfbb;font-size:14px;line-height:1.5}.route-download{display:block;text-align:center;text-decoration:none;background:#373333;color:#fff;font-weight:800;padding:12px;border-radius:7px;font-size:14px}.red-route .route-download{background:#b92e36}.route-download:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.attendance-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}.attendance-stats div{background:#121111;border:1px solid #514747;border-radius:8px;padding:12px 8px;text-align:center}.attendance-stats strong{display:block;font-size:26px}.attendance-stats span{font-size:11px;color:#c7bfbb}.runner-record{border-top:1px solid #514747;padding:12px 0;overflow-wrap:anywhere}.runner-record p{margin:4px 0}.runner-record button{font-size:12px}.recovery-box{background:#151313;border:1px solid #514747;padding:12px;border-radius:8px;margin-top:12px}.recovery-box input{font-family:monospace;letter-spacing:1px;font-size:14px}.weekly-row{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #403a3a;padding:7px 0;font-size:14px}
 </style>
 </head>
 <body><main>
@@ -53,6 +54,14 @@ footer{text-align:center;color:#a69d99;font-size:11px;letter-spacing:2px;margin-
 <label for="runnerName">Name</label><input id="runnerName" maxlength="100" required autocomplete="name">
 <label for="runnerEmail">Email</label><input id="runnerEmail" type="email" maxlength="254" required autocomplete="email">
 <button id="registerButton">REGISTER</button>
+</form>
+<button class="secondary" id="showRecovery" aria-expanded="false">ALREADY REGISTERED? RESTORE ACCESS</button>
+<form id="recoveryForm" class="hidden">
+<p class="sub">Ask a RUN VTX organizer to verify your identity and issue a one-time recovery code. It expires after 15 minutes. Your check-ins and rewards stay with your account.</p>
+<label for="recoveryEmail">Registered email</label><input id="recoveryEmail" type="email" maxlength="254" required autocomplete="email">
+<label for="recoveryCode">One-time recovery code</label><input id="recoveryCode" required maxlength="32" minlength="32" pattern="[a-fA-F0-9]{32}" autocomplete="one-time-code" autocapitalize="off" spellcheck="false">
+<button id="recoverButton">RESTORE MY ACCOUNT</button>
+<p class="small">Restoring access signs out previous devices.</p>
 </form>
 </section>
 
@@ -98,6 +107,23 @@ footer{text-align:center;color:#a69d99;font-size:11px;letter-spacing:2px;margin-
 <button id="unlockAdmin">UNLOCK</button>
 </div>
 <div id="adminPanel" class="hidden">
+<h2 style="margin-top:22px">Attendance dashboard</h2>
+<label for="attendanceDate">Thursday run date</label>
+<input id="attendanceDate" type="date" min="2027-01-21">
+<button class="secondary" id="loadAttendance">LOAD THURSDAY</button>
+<div class="attendance-stats"><div><strong id="registeredCount">–</strong><span>Registered</span></div><div><strong id="attendedCount">–</strong><span>Checked in</span></div><div><strong id="lifetimeCount">–</strong><span>All-time check-ins</span></div></div>
+<h3>Recent Thursday attendance</h3><div id="weeklyAttendance" class="sub"></div>
+<h3>Runner directory</h3>
+<label for="runnerSearch">Search by name or email</label><input id="runnerSearch" type="search" placeholder="Search runners" autocomplete="off">
+<label for="attendedOnly"><input type="checkbox" id="attendedOnly" style="width:auto;margin-right:6px">Show only runners checked in on selected date</label>
+<div id="attendanceRows"></div>
+<div id="recoveryResult" class="recovery-box hidden" role="status">
+<strong id="recoveryRunner"></strong>
+<p class="sub">Share privately with the verified runner. Expires after 15 minutes; works once.</p>
+<label for="issuedCode">One-time code</label><input id="issuedCode" readonly autocomplete="off">
+<button class="secondary" id="copyCode">COPY CODE</button><button class="secondary" id="hideCode">HIDE CODE</button>
+</div>
+<h2 style="margin-top:22px">Reward inventory &amp; pickups</h2>
 <p id="adminInventorySummary" class="sub"></p><div id="adminStockRows" class="small"></div>
 <button class="secondary" id="refreshAdmin">REFRESH REWARDS</button>
 <div id="adminRewards"></div>
@@ -178,6 +204,19 @@ async function loadRunner(){
  try{renderRunner(await api('/api/me'))}
  catch(e){$('runnerPanel').classList.add('hidden');$('registration').classList.remove('hidden');say('Could not load your existing account. Your saved device token was kept. '+e.message)}
 }
+$('showRecovery').onclick=()=>{
+ const hidden=$('recoveryForm').classList.toggle('hidden');
+ $('showRecovery').setAttribute('aria-expanded',String(!hidden));
+ if(!hidden){$('recoveryEmail').value=$('runnerEmail').value;$('recoveryEmail').focus()}
+};
+$('recoveryForm').onsubmit=async e=>{
+ e.preventDefault();$('recoverButton').disabled=true;
+ try{
+  const data=await api('/api/recover',{method:'POST',body:{email:$('recoveryEmail').value.trim(),code:$('recoveryCode').value.trim()}});
+  if(typeof data.token!=='string'||!data.token)throw new Error('Recovery failed. Ask an organizer for help.');
+  localStorage.setItem(TOKEN_KEY,data.token);$('recoveryForm').reset();$('recoveryForm').classList.add('hidden');$('showRecovery').setAttribute('aria-expanded','false');await loadRunner();say('Account restored. Your check-ins and rewards are intact.');
+ }catch(err){say(err.message)}finally{$('recoverButton').disabled=false}
+};
 $('registerForm').onsubmit=async e=>{
  e.preventDefault();$('registerButton').disabled=true;
  try{const data=await api('/api/register',{method:'POST',body:{name:$('runnerName').value.trim(),email:$('runnerEmail').value.trim()}});const token=data.token||data.device_token;if(typeof token!=='string'||!token)throw new Error('Registration did not return a valid device credential. Ask an organizer for help.');localStorage.setItem(TOKEN_KEY,token);say('Registration successful.');await loadRunner()}
@@ -213,7 +252,7 @@ $('realCheckinButton').onclick=async()=>{
 };
 updateCheckinWindow();setInterval(updateCheckinWindow,15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateCheckinWindow()});
-$('logoutButton').onclick=()=>{if(!confirm('Sign out of this device? You may need organizer assistance to restore access.'))return;localStorage.removeItem(TOKEN_KEY);location.reload()};
+$('logoutButton').onclick=async()=>{if(!confirm('Sign out of this device? You will need organizer assistance to restore access.'))return;$('logoutButton').disabled=true;try{await api('/api/auth/logout',{method:'POST'});localStorage.removeItem(TOKEN_KEY);location.reload()}catch(e){say('Could not sign out. '+e.message);$('logoutButton').disabled=false}};
 async function loadInventory(){
  try{
   const data=await api('/api/inventory');
@@ -224,9 +263,52 @@ async function loadInventory(){
  }catch(e){$('inventorySummary').textContent='Size availability temporarily unavailable: '+e.message}
 }
 $('showAdmin').onclick=()=>$('adminLogin').classList.toggle('hidden');
-$('unlockAdmin').onclick=async()=>{adminToken=$('adminToken').value.trim();try{await refreshAdmin();$('adminLogin').classList.add('hidden');$('adminPanel').classList.remove('hidden');$('showAdmin').classList.add('hidden');say('Organizer tools unlocked.')}catch(e){adminToken='';say('Organizer access failed: '+e.message)}};
+$('unlockAdmin').onclick=async()=>{adminToken=$('adminToken').value.trim();$('unlockAdmin').disabled=true;try{await refreshAdmin();await refreshAttendance();$('adminToken').value='';$('adminLogin').classList.add('hidden');$('adminPanel').classList.remove('hidden');$('showAdmin').classList.add('hidden');say('Organizer tools unlocked.')}catch(e){clearAdmin();say('Organizer access failed: '+e.message)}finally{$('unlockAdmin').disabled=false}};
+let attendanceData=null;
+const formatRunDate=date=>new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));
+function clearCode(){$('issuedCode').value='';$('recoveryRunner').textContent='';$('recoveryResult').classList.add('hidden')}
+function clearAdmin(){
+ adminToken='';$('adminToken').value='';attendanceData=null;clearCode();
+ for(const id of ['attendanceRows','weeklyAttendance','adminRewards','adminStockRows','adminInventorySummary'])$(id).replaceChildren();
+ for(const id of ['registeredCount','attendedCount','lifetimeCount'])$(id).textContent='–';
+ $('runnerSearch').value='';$('attendedOnly').checked=false;$('attendanceDate').value='';$('inventoryForm').reset();
+}
+async function refreshAttendance(){
+ const key=adminToken,date=$('attendanceDate').value;
+ const data=await api('/api/admin/attendance'+(date?'?date='+encodeURIComponent(date):''),{admin:true});
+ if(!key||key!==adminToken)return;
+ attendanceData=data;$('attendanceDate').value=data.date;
+ $('registeredCount').textContent=data.registered;$('attendedCount').textContent=data.attended;$('lifetimeCount').textContent=data.total_checkins;
+ $('weeklyAttendance').replaceChildren(...data.weekly.map(w=>{const el=document.createElement('div');el.className='weekly-row';const a=document.createElement('span'),b=document.createElement('strong');a.textContent=formatRunDate(w.run_date);b.textContent=w.total+' checked in';el.append(a,b);return el}));
+ if(!data.weekly.length)$('weeklyAttendance').textContent='No check-ins recorded yet.';
+ renderAttendance();
+}
+function renderAttendance(){
+ const root=$('attendanceRows');root.replaceChildren();if(!attendanceData)return;
+ const q=$('runnerSearch').value.trim().toLowerCase(),only=$('attendedOnly').checked;
+ const runners=attendanceData.runners.filter(r=>(!only||r.attended)&&((r.name||'')+' '+r.email).toLowerCase().includes(q));
+ if(!runners.length){root.textContent=attendanceData.runners.length?'No matching runners.':'No registered runners yet.';return}
+ for(const r of runners){
+  const el=document.createElement('div');el.className='runner-record';
+  const name=document.createElement('strong');name.textContent=r.name||'Unnamed runner';
+  const email=document.createElement('p');email.className='small';email.textContent=r.email;
+  const status=document.createElement('p');status.textContent=(r.attended?'Checked in':'Not checked in')+' · '+r.total_checkins+' lifetime';
+  const b=document.createElement('button');b.className='secondary';b.textContent='ISSUE RECOVERY CODE';
+  b.onclick=async()=>{
+   if(!confirm('Have you verified this runner’s identity and confirmed they need to restore access? This will invalidate any previously issued recovery code.'))return;
+   clearCode();const key=adminToken;b.disabled=true;
+   try{const result=await api('/api/admin/recovery',{method:'POST',admin:true,body:{runner_id:r.runner_id}});if(!key||key!==adminToken)return;$('recoveryRunner').textContent=r.name+' · '+r.email;$('issuedCode').value=result.code;$('recoveryResult').classList.remove('hidden');$('recoveryResult').scrollIntoView({block:'nearest',behavior:'smooth'});say('Recovery code issued. Share it privately.')}
+   catch(e){say(e.message)}finally{b.disabled=false}
+  };
+  el.append(name,email,status,b);root.append(el);
+ }
+}
+$('loadAttendance').onclick=async()=>{clearCode();$('loadAttendance').disabled=true;try{await refreshAttendance();say('Attendance refreshed.')}catch(e){say(e.message);if(attendanceData)$('attendanceDate').value=attendanceData.date}finally{$('loadAttendance').disabled=false}};
+$('runnerSearch').oninput=renderAttendance;$('attendedOnly').onchange=renderAttendance;
+$('hideCode').onclick=clearCode;
+$('copyCode').onclick=async()=>{if(!$('issuedCode').value)return;try{await navigator.clipboard.writeText($('issuedCode').value);say('Code copied. Share only with the verified runner.')}catch(e){$('issuedCode').select();say('Select and copy the code manually.')}};
 async function refreshAdmin(){
- const data=await api('/api/admin/rewards',{admin:true});
+ const key=adminToken;const data=await api('/api/admin/rewards',{admin:true});if(!key||key!==adminToken)return;
  $('adminInventorySummary').textContent=data.inventory.total_stock+' on hand · '+data.inventory.team_reserved+' team reserved · '+data.inventory.available_for_rewards+' available for rewards';
  $('adminStockRows').textContent=['shirt','tank'].map(t=>(t==='shirt'?'Shirts: ':'Tanks: ')+(data.inventory.sizes||[]).filter(x=>x.item_type===t).map(x=>x.size+': '+x.quantity).join(' · ')).join(' | ');
  const root=$('adminRewards');root.replaceChildren();
@@ -240,9 +322,9 @@ async function refreshAdmin(){
   }root.append(card);
  });
 }
-$('refreshAdmin').onclick=async()=>{try{await refreshAdmin();say('Organizer data refreshed.')}catch(e){say(e.message)}};
+$('refreshAdmin').onclick=async()=>{try{await refreshAdmin();await refreshAttendance();say('Organizer data refreshed.')}catch(e){say(e.message)}};
 $('inventoryForm').onsubmit=async e=>{e.preventDefault();try{await api('/api/admin/inventory',{method:'POST',admin:true,body:{reward_type:$('itemType').value,size:$('itemSize').value,quantity:Number($('itemQuantity').value)}});await refreshAdmin();await loadInventory();say('Inventory updated.')}catch(err){say(err.message)}};
-$('lockAdmin').onclick=()=>{adminToken='';$('adminToken').value='';$('adminPanel').classList.add('hidden');$('showAdmin').classList.remove('hidden');say('Organizer tools locked.')};
+$('lockAdmin').onclick=()=>{clearAdmin();$('adminPanel').classList.add('hidden');$('showAdmin').classList.remove('hidden');say('Organizer tools locked.')};
 loadRunner();loadInventory();
 </script>
 </body></html>
