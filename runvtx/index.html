@@ -4,6 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101010">
+<link rel="canonical" href="https://runvtx.blackjackrunclub.com/runvtx/">
+<script>
+(function(){
+ const legacy=['blackjackrunclub.com','www.blackjackrunclub.com'].includes(location.hostname);
+ if(!legacy)return;
+ // Keep existing active device accounts usable at the original address.
+ // New visits (including the printed QR sign) go to the independent app.
+ try{if(localStorage.getItem('runvtx_production_device_token_v1'))return;}catch(e){}
+ location.replace('https://runvtx.blackjackrunclub.com/runvtx/');
+})();
+</script>
 <link rel="manifest" href="/runvtx/manifest.json">
 <link rel="apple-touch-icon" sizes="180x180" href="/runvtx/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/runvtx/icon-192.png">
@@ -151,7 +162,8 @@ footer{text-align:center;color:#a69d99;font-size:11px;letter-spacing:2px;margin-
 <footer><div>POWERED BY</div><img class="sponsor-logo" src="https://run-vtx-test-v2.josetcano.workers.dev/10690.png" alt="AEP Texas logo"><div>RUN VTX · VICTORIA, TEXAS</div></footer>
 </main>
 <script>
-const API='https://run-vtx-rewards.josetcano.workers.dev';
+const LEGACY_HOST=['blackjackrunclub.com','www.blackjackrunclub.com'].includes(location.hostname);
+const API=location.hostname==='runvtx.blackjackrunclub.com'?location.origin:'https://run-vtx-rewards.josetcano.workers.dev';
 const TOKEN_KEY='runvtx_production_device_token_v1';
 const LAUNCH_DATE='2027-01-21';
 let lastCheckinDates=new Set();let checkinBusy=false;
@@ -339,11 +351,13 @@ $('lockAdmin').onclick=()=>{clearAdmin();$('adminPanel').classList.add('hidden')
 const installCard=$('installVtx'),installButton=$('installVtxButton'),installInstructions=$('installVtxInstructions');
 let installPrompt=null;
 function runningStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
-function showInstallState(){installCard.classList.toggle('hidden',runningStandalone())}
+function showInstallState(){installCard.classList.toggle('hidden',!LEGACY_HOST&&runningStandalone())}
 showInstallState();
+if(LEGACY_HOST){installInstructions.textContent='RUN VTX has moved to its own app address. Your current account still works here. To use the new app, install it and ask an organizer to restore your existing account.';installInstructions.classList.remove('hidden');installButton.setAttribute('aria-expanded','true')}
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;showInstallState()});
 window.addEventListener('appinstalled',()=>{installPrompt=null;installCard.classList.add('hidden')});
 installButton.onclick=async()=>{
+ if(LEGACY_HOST){location.assign('https://runvtx.blackjackrunclub.com/runvtx/');return;}
  if(installPrompt){
   const prompt=installPrompt;installPrompt=null;
   try{await prompt.prompt();const choice=await prompt.userChoice;if(choice.outcome==='accepted'){installCard.classList.add('hidden');return}}catch(e){}
@@ -352,7 +366,7 @@ installButton.onclick=async()=>{
  installInstructions.textContent=ios?'Open this page in Safari, tap Share, choose Add to Home Screen, then tap Add.': 'In Chrome or your browser, open the menu and choose Install app or Add to Home screen. On a computer, look for the install icon in the address bar.';
  installInstructions.classList.remove('hidden');installButton.setAttribute('aria-expanded','true');
 };
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/runvtx/sw.js',{scope:'/runvtx/'}).catch(()=>{}))}
+if(!LEGACY_HOST&&'serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/runvtx/sw.js',{scope:'/runvtx/'}).catch(()=>{}))}
 loadRunner();loadInventory();
 </script>
 </body></html>
