@@ -1,4 +1,17 @@
-const ORIGINS = new Set(['https://blackjackrunclub.com','https://www.blackjackrunclub.com']);
+const ORIGINS = new Set(['https://blackjackrunclub.com','https://www.blackjackrunclub.com','https://runvtx.blackjackrunclub.com','https://run-vtx-rewards.josetcano.workers.dev']);
+const APP_HOST='runvtx.blackjackrunclub.com';
+const APP_DEV_HOST='run-vtx-rewards.josetcano.workers.dev';
+const APP_FILES=new Set(['/runvtx/','/runvtx/index.html','/runvtx/manifest.json','/runvtx/sw.js','/runvtx/offline.html','/runvtx/icon-192.png','/runvtx/icon-512.png','/runvtx/apple-touch-icon.png','/runvtx/routes/run-vtx-1-mile.gpx','/runvtx/routes/run-vtx-1-5-mile.gpx']);
+async function serveApp(req,url){
+ if(![APP_HOST,APP_DEV_HOST].includes(url.hostname)||!['GET','HEAD'].includes(req.method))return null;
+ if((url.hostname===APP_HOST&&url.pathname==='/')||url.pathname==='/runvtx')return Response.redirect('https://'+url.hostname+'/runvtx/',302);
+ if(!APP_FILES.has(url.pathname))return null;
+ const upstream=await fetch('https://blackjackrunclub.com'+url.pathname,{method:req.method,redirect:'manual',headers:{'Cache-Control':'no-cache'}});
+ if(!upstream.ok)return new Response('RUN VTX is temporarily unavailable. Please try again.',{status:502,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}});
+ const headers=new Headers({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+ for(const name of ['Content-Type','Content-Disposition']){const value=upstream.headers.get(name);if(value)headers.set(name,value)}
+ return new Response(upstream.body,{status:upstream.status,headers});
+}
 const SIZES=['XS','S','M','L','XL','2XL'];
 const TYPES=['shirt','tank'];
 const LAUNCH='2027-01-21';
@@ -52,7 +65,8 @@ export default {async fetch(req,env){
  const err=(message,status=400)=>json({error:message},status);
  try{
  if(!allowed)return err('Origin not allowed.',403);
- const path=new URL(req.url).pathname,method=req.method;
+ const url=new URL(req.url),path=url.pathname,method=req.method;
+ const app=await serveApp(req,url);if(app)return app;
  if(method==='OPTIONS')return new Response(null,{status:204,headers:cors});
  if(path==='/api/health'&&method==='GET'){await inventory(env);return json({ok:true,environment:'production',launch:LAUNCH});}
  if(path==='/api/inventory'&&method==='GET'){
