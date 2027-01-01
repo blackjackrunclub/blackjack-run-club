@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="RUN VTX" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
+  <metadata><name>RUN VTX - White Route - 1 Mile</name><desc>Counterclockwise from DeLeon Plaza: Main north, left on Stayton, left on Bridge south, left on Juan Linn, left on Main to finish. Approx. 1.01 miles. Track geometry based on mapped walking routes; distances approximate.</desc></metadata>
+  <trk><name>RUN VTX - White Route - 1 Mile</name><desc>Counterclockwise from DeLeon Plaza: Main north, left on Stayton, left on Bridge south, left on Juan Linn, left on Main to finish. Approx. 1.01 miles.</desc><type>running</type>
+    <trkseg>
+      <trkpt lat="28.799569" lon="-97.005922"></trkpt>
+      <trkpt lat="28.799980" lon="-97.005745"></trkpt>
+      <trkpt lat="28.800855" lon="-97.005372"></trkpt>
+      <trkpt lat="28.801718" lon="-97.005002"></trkpt>
+      <trkpt lat="28.802570" lon="-97.004642"></trkpt>
+      <trkpt lat="28.803428" lon="-97.004279"></trkpt>
+      <trkpt lat="28.803753" lon="-97.005235"></trkpt>
+      <trkpt lat="28.802899" lon="-97.005622"></trkpt>
+      <trkpt lat="28.802433" lon="-97.005825"></trkpt>
+      <trkpt lat="28.802047" lon="-97.005992"></trkpt>
+      <trkpt lat="28.801191" lon="-97.006346"></trkpt>
+      <trkpt lat="28.800290" lon="-97.006739"></trkpt>
+      <trkpt lat="28.799496" lon="-97.007074"></trkpt>
+      <trkpt lat="28.798610" lon="-97.007464"></trkpt>
+      <trkpt lat="28.797750" lon="-97.007831"></trkpt>
+      <trkpt lat="28.797423" lon="-97.006848"></trkpt>
+      <trkpt lat="28.797950" lon="-97.006625"></trkpt>
+      <trkpt lat="28.798286" lon="-97.006482"></trkpt>
+      <trkpt lat="28.799157" lon="-97.006100"></trkpt>
+      <trkpt lat="28.799569" lon="-97.005922"></trkpt>
+    </trkseg>
+  </trk>
+</gpx>
